@@ -1,2 +1,30 @@
 # acrosst
-Compare Google Maps Timeline exports with a friend, fully in-browser. Your location data never leaves your device.
+
+How many days were you and a friend in the same city?
+
+Compares Google Maps Timeline exports, entirely in your browser. No server, no upload, no analytics. Read the source: it is one HTML file and one JS file.
+
+## How it works
+
+1. Export your Timeline on your phone: Settings → Location → Location Services → Timeline → Export Timeline data. You get a JSON file.
+2. Open the page and drop that file in. It is reduced, in your tab, to a **footprint**: city names and the dates you were there. Coordinates, places and times are discarded.
+3. Download the footprint (a few KB) and send it to a friend however you like.
+4. Drop both footprints on the page. You get the days you were in the same city, per city.
+
+Your raw export never leaves your device. Your friend only sees your city-by-day footprint, never coordinates.
+
+## Supported exports
+
+- Android on-device export (`semanticSegments`)
+- iOS on-device export (bare array, `geo:` coordinates)
+- Legacy Google Takeout Semantic Location History (`timelineObjects`)
+
+Cities come from [GeoNames](https://download.geonames.org/export/dump/) cities15000 (CC BY 4.0), bundled as `cities.json`. A point resolves to the nearby city with the best distance-to-size ratio, so districts and close suburbs fold into their main city.
+
+## Run locally
+
+```
+python3 -m http.server
+```
+
+Open http://localhost:8000. Tests: `node test.js`.

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>acrosst</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 3rem auto; padding: 0 1rem; color: #222; }
+  h1 { margin: 0 } .muted { color: #666 }
+  #drop { border: 2px dashed #999; border-radius: 12px; padding: 2rem; text-align: center; margin: 1.5rem 0; cursor: pointer; }
+  #drop.over { border-color: #06c; background: #eef5ff; }
+  table { border-collapse: collapse; width: 100%; } td, th { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #eee; vertical-align: top; }
+  button { font: inherit; padding: .5rem 1rem; } .hidden { display: none } code { background: #f4f4f4; padding: 0 .3rem; }
+  .slot { display: inline-block; padding: .2rem .6rem; border-radius: 999px; background: #eee; margin-right: .5rem; }
+</style>
+
+<h1>acrosst</h1>
+<p class="muted">How many days were you and a friend in the same city? Everything runs in this tab. Nothing is uploaded anywhere.</p>
+
+<ol>
+  <li>Export your Google Maps Timeline on your phone (Settings → Location → Location Services → Timeline → Export Timeline data).</li>
+  <li>Drop that JSON here. You get a small <b>footprint</b> file: just city names and dates, no coordinates.</li>
+  <li>Swap footprint files with a friend, drop both here.</li>
+</ol>
+
+<div id="drop">Drop a Timeline export or footprint file here, or click to choose<br><small class="muted">You can also paste the Timeline JSON directly.</small></div>
+<input id="file" type="file" accept=".json,application/json" multiple class="hidden">
+<p id="status" class="muted"></p>
+
+<section id="footprint" class="hidden">
+  <h2>Your footprint</h2>
+  <p><span id="fpSummary"></span> <button id="download">Download footprint</button></p>
+  <p class="muted">Send this file to your friend, then drop both footprints here to compare.</p>
+</section>
+
+<section id="comparison" class="hidden">
+  <h2>Comparison</h2>
+  <p id="slots"></p>
+  <p id="result"></p>
+  <table id="table"><thead><tr><th>City</th><th>Shared days</th><th>Dates</th></tr></thead><tbody></tbody></table>
+</section>
+
+<script src="acrosst.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const cities = fetch('cities.json').then(r => r.json());
+  const footprints = [];
+  let mine = null;
+
+  $('drop').onclick = () => $('file').click();
+  $('file').onchange = (e) => handleFiles(e.target.files);
+  $('drop').ondragover = (e) => { e.preventDefault(); $('drop').classList.add('over'); };
+  $('drop').ondragleave = () => $('drop').classList.remove('over');
+  $('drop').ondrop = (e) => { e.preventDefault(); $('drop').classList.remove('over'); handleFiles(e.dataTransfer.files); };
+  document.onpaste = (e) => { const t = e.clipboardData.getData('text'); if (t.trim().startsWith('{') || t.trim().startsWith('[')) handleText(t, 'pasted'); };
+
+  async function handleFiles(files) {
+    for (const f of files) await handleText(await f.text(), f.name);
+  }
+
+  async function handleText(text, label) {
+    let data;
+    try { data = JSON.parse(text); } catch { return say(`${label}: not valid JSON.`); }
+    if (isFootprint(data)) return addFootprint(data);
+    say(`Reading ${label}…`);
+    await new Promise(r => setTimeout(r)); // let the status paint
+    const name = (prompt('Your name, for the footprint file:') || 'me').trim();
+    mine = makeFootprint(data, await cities, name);
+    const n = Object.keys(mine.cities).length;
+    const days = Object.values(mine.cities).reduce((s, d) => s + d.length, 0);
+    if (!n) return say(`${label}: no visits found. Is this a Timeline export?`);
+    $('fpSummary').textContent = `${n} cities, ${days} city-days.`;
+    $('footprint').classList.remove('hidden');
+    say('');
+    addFootprint(mine);
+  }
+
+  $('download').onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(mine)], { type: 'application/json' }));
+    a.download = `footprint-${mine.name.replace(/[^\w-]+/g, '_')}.json`;
+    a.click();
+  };
+
+  function addFootprint(fp) {
+    const i = footprints.findIndex(f => f.name === fp.name);
+    if (i >= 0) footprints[i] = fp; else footprints.push(fp);
+    while (footprints.length > 2) footprints.shift();
+    $('comparison').classList.remove('hidden');
+    $('slots').innerHTML = footprints.map(f => `<span class="slot">${esc(f.name)}</span>`).join('') +
+      (footprints.length < 2 ? '<span class="muted">Drop a second footprint to compare.</span>' : '');
+    if (footprints.length < 2) return;
+    const [a, b] = footprints;
+    const r = compare(a, b);
+    $('result').innerHTML = `<b>${esc(a.name)}</b> and <b>${esc(b.name)}</b> were in the same city on <b>${r.days}</b> day${r.days === 1 ? '' : 's'}, across <b>${r.cities}</b> cit${r.cities === 1 ? 'y' : 'ies'}.`;
+    $('table').querySelector('tbody').innerHTML = Object.entries(r.shared)
+      .sort((x, y) => y[1].length - x[1].length)
+      .map(([c, d]) => `<tr><td>${esc(c)}</td><td>${d.length}</td><td class="muted">${d.join(', ')}</td></tr>`).join('');
+  }
+
+  function say(t) { $('status').textContent = t; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+</script>
