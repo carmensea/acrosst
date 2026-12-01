@@ -24,6 +24,10 @@ Your raw export never leaves your device. Your friend only sees your city-by-day
 
 Cities come from [GeoNames](https://download.geonames.org/export/dump/) cities15000 (CC BY 4.0), bundled as `cities.js`. A point resolves to the nearby city with the best distance-to-size ratio, so districts and close suburbs fold into their main city.
 
+## Huge photo libraries
+
+A Google Photos Takeout of a big library can be terabytes, split into dozens of zip parts, and you only need the small JSON sidecars. `tools/takeout-sidecars.sh` streams each part and keeps only the `*.json` files, so the photos never touch your disk. Instructions are at the top of the script.
+
 ## Run locally
 
 Open `index.html` directly in a browser, or serve the folder with `python3 -m http.server`. Tests: `node test.js`.
