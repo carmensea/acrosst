@@ -22,12 +22,8 @@ Your raw export never leaves your device. Your friend only sees your city-by-day
 - Legacy Google Takeout Semantic Location History (`timelineObjects`)
 - Google Photos Takeout sidecars (`*.json` with `photoTakenTime` and `geoData`), one city-day per geotagged photo
 
-Cities come from [GeoNames](https://download.geonames.org/export/dump/) cities15000 (CC BY 4.0), bundled as `cities.json`. A point resolves to the nearby city with the best distance-to-size ratio, so districts and close suburbs fold into their main city.
+Cities come from [GeoNames](https://download.geonames.org/export/dump/) cities15000 (CC BY 4.0), bundled as `cities.js`. A point resolves to the nearby city with the best distance-to-size ratio, so districts and close suburbs fold into their main city.
 
 ## Run locally
 
-```
-python3 -m http.server
-```
-
-Open http://localhost:8000. Tests: `node test.js`.
+Open `index.html` directly in a browser, or serve the folder with `python3 -m http.server`. Tests: `node test.js`.

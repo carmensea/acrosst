@@ -1,7 +1,7 @@
 // node test.js
 const assert = require('assert');
 const { makeFootprint, compare, parseLatLng, e7 } = require('./acrosst.js');
-const cities = require('./cities.json');
+const cities = require('./cities.js');
 
 assert.deepStrictEqual(parseLatLng('50.0506312°, 14.3439906°'), [50.0506312, 14.3439906]);
 assert.deepStrictEqual(parseLatLng('geo:45.4642,9.1900'), [45.4642, 9.19]);

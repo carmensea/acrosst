@@ -46,10 +46,10 @@
   <table id="table"><thead><tr><th>City</th><th>Shared days</th><th>Dates</th></tr></thead><tbody></tbody></table>
 </section>
 
+<script src="cities.js"></script>
 <script src="acrosst.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const cities = fetch('cities.json').then(r => r.json());
   const footprints = [];
   let mine = null;
 
@@ -101,7 +101,7 @@
     say(`Reading ${label}…`);
     await new Promise(r => setTimeout(r)); // let the status paint
     const name = (prompt('Your name, for the footprint file:') || 'me').trim();
-    mine = makeFootprint(data, await cities, name);
+    mine = makeFootprint(data, CITIES, name);
     const n = Object.keys(mine.cities).length;
     const days = Object.values(mine.cities).reduce((s, d) => s + d.length, 0);
     if (!n) return say(`${label}: no visits found. Is this a Timeline export?`);
