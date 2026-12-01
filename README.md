@@ -6,8 +6,8 @@ Compares Google Maps Timeline exports, entirely in your browser. No server, no u
 
 ## How it works
 
-1. Export your Timeline on your phone: Settings → Location → Location Services → Timeline → Export Timeline data. You get a JSON file.
-2. Open the page and drop that file in. It is reduced, in your tab, to a **footprint**: city names and the dates you were there. Coordinates, places and times are discarded.
+1. Get your data. Either export your Maps Timeline on your phone (Maps → profile → Your Timeline → ⋯ → Location & privacy settings → Export Timeline data), or, if Timeline is off, take out your Google Photos (takeout.google.com → Google Photos only) and unzip it. Photos carry GPS and a timestamp; only the small JSON sidecar next to each photo is read.
+2. Open the page and drop the Timeline file or the whole Takeout folder in. It is reduced, in your tab, to a **footprint**: city names and the dates you were there. Coordinates, places and times are discarded.
 3. Download the footprint (a few KB) and send it to a friend however you like.
 4. Drop both footprints on the page. You get the days you were in the same city, per city.
 
@@ -18,6 +18,7 @@ Your raw export never leaves your device. Your friend only sees your city-by-day
 - Android on-device export (`semanticSegments`)
 - iOS on-device export (bare array, `geo:` coordinates)
 - Legacy Google Takeout Semantic Location History (`timelineObjects`)
+- Google Photos Takeout sidecars (`*.json` with `photoTakenTime` and `geoData`), one city-day per geotagged photo
 
 Cities come from [GeoNames](https://download.geonames.org/export/dump/) cities15000 (CC BY 4.0), bundled as `cities.json`. A point resolves to the nearby city with the best distance-to-size ratio, so districts and close suburbs fold into their main city.
 

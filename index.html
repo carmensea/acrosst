@@ -17,13 +17,20 @@
 <p class="muted">How many days were you and a friend in the same city? Everything runs in this tab. Nothing is uploaded anywhere.</p>
 
 <ol>
-  <li>Export your Google Maps Timeline on your phone (Settings → Location → Location Services → Timeline → Export Timeline data).</li>
-  <li>Drop that JSON here. You get a small <b>footprint</b> file: just city names and dates, no coordinates.</li>
+  <li>Get your location data, either:
+    <ul>
+      <li><b>Google Maps Timeline</b>: on your phone, Maps → profile → Your Timeline → ⋯ → Location &amp; privacy settings → Export Timeline data.</li>
+      <li><b>Google Photos</b>: <a href="https://takeout.google.com">takeout.google.com</a> → Deselect all → Google Photos → export, then unzip. Only the small JSON files next to each photo are read, never the photos.</li>
+    </ul>
+  </li>
+  <li>Drop the Timeline file, or the whole unzipped Takeout folder, here. You get a small <b>footprint</b> file: just city names and dates, no coordinates.</li>
   <li>Swap footprint files with a friend, drop both here.</li>
 </ol>
 
-<div id="drop">Drop a Timeline export or footprint file here, or click to choose<br><small class="muted">You can also paste the Timeline JSON directly.</small></div>
+<div id="drop">Drop a Timeline export, a Takeout folder, or a footprint file here<br>
+  <small class="muted">or <a href="#" id="pickFile">choose a file</a> · <a href="#" id="pickDir">choose a folder</a> · or paste Timeline JSON</small></div>
 <input id="file" type="file" accept=".json,application/json" multiple class="hidden">
+<input id="dir" type="file" webkitdirectory class="hidden">
 <p id="status" class="muted"></p>
 
 <section id="footprint" class="hidden">
@@ -46,15 +53,45 @@
   const footprints = [];
   let mine = null;
 
-  $('drop').onclick = () => $('file').click();
-  $('file').onchange = (e) => handleFiles(e.target.files);
+  $('pickFile').onclick = (e) => { e.preventDefault(); $('file').click(); };
+  $('pickDir').onclick = (e) => { e.preventDefault(); $('dir').click(); };
+  $('file').onchange = (e) => handleFiles([...e.target.files]);
+  $('dir').onchange = (e) => handleFiles([...e.target.files]);
   $('drop').ondragover = (e) => { e.preventDefault(); $('drop').classList.add('over'); };
   $('drop').ondragleave = () => $('drop').classList.remove('over');
-  $('drop').ondrop = (e) => { e.preventDefault(); $('drop').classList.remove('over'); handleFiles(e.dataTransfer.files); };
+  $('drop').ondrop = async (e) => {
+    e.preventDefault(); $('drop').classList.remove('over');
+    const files = [];
+    for (const item of e.dataTransfer.items) {
+      const entry = item.webkitGetAsEntry?.();
+      if (entry) await walk(entry, files); else if (item.getAsFile()) files.push(item.getAsFile());
+    }
+    handleFiles(files);
+  };
+
+  // recurse a dropped folder, collecting its File objects
+  async function walk(entry, out) {
+    if (entry.isFile) return out.push(await new Promise((res, rej) => entry.file(res, rej)));
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+      if (!batch.length) return;
+      for (const e of batch) await walk(e, out);
+    }
+  }
   document.onpaste = (e) => { const t = e.clipboardData.getData('text'); if (t.trim().startsWith('{') || t.trim().startsWith('[')) handleText(t, 'pasted'); };
 
   async function handleFiles(files) {
-    for (const f of files) await handleText(await f.text(), f.name);
+    const jsons = files.filter(f => f.name.endsWith('.json'));
+    if (jsons.length <= 1) { for (const f of jsons) await handleText(await f.text(), f.name); return; }
+    // many JSON files = a Google Photos Takeout folder: collect the photo sidecars into one array
+    const sidecars = [];
+    for (let i = 0; i < jsons.length; i++) {
+      if (i % 200 === 0) { say(`Reading ${i} of ${jsons.length} files…`); await new Promise(r => setTimeout(r)); }
+      try { const d = JSON.parse(await jsons[i].text()); if (d && d.photoTakenTime) sidecars.push(d); } catch {}
+    }
+    if (!sidecars.length) return say(`No photo metadata found in ${jsons.length} JSON files. Is this an unzipped Google Photos Takeout?`);
+    handleText(JSON.stringify(sidecars), `${sidecars.length} photos`);
   }
 
   async function handleText(text, label) {

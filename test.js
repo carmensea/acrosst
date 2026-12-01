@@ -22,6 +22,14 @@ const ios = [{ startTime: '2024-04-04T09:00:00+02:00', endTime: '2024-04-04T10:0
 const legacy = { timelineObjects: [{ placeVisit: { location: { latitudeE7: 387223000, longitudeE7: -91393000 },
   duration: { startTimestamp: '2024-05-01T12:00:00Z', endTimestamp: '2024-05-01T13:00:00Z' } } }] };
 
+// Google Photos sidecars: one in Lisbon on 2024-05-01 (UTC 23:30 → still May 1 at lng -9), one with no GPS
+const photos = [
+  { title: 'a.jpg', photoTakenTime: { timestamp: '1714606200' }, geoData: { latitude: 38.7223, longitude: -9.1393 } },
+  { title: 'b.jpg', photoTakenTime: { timestamp: '1714606200' }, geoData: { latitude: 0, longitude: 0 }, geoDataExif: { latitude: 0, longitude: 0 } },
+];
+const p = makeFootprint(photos, cities, 'p');
+assert.deepStrictEqual(p.cities, { 'Lisbon, PT': ['2024-05-01'] });
+
 const a = makeFootprint(android, cities, 'a');
 assert.deepStrictEqual(a.cities['Prague, CZ'], ['2024-04-03', '2024-04-04']);
 assert.deepStrictEqual(a.cities['Lisbon, PT'], ['2024-05-01']);

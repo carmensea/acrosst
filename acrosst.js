@@ -34,22 +34,39 @@ function* daysBetween(a, b) {
 
 // --- export parsing: yields {lat, lng, from, to} with from/to as YYYY-MM-DD ----
 
+// Google Photos Takeout sidecar: {photoTakenTime: {timestamp}, geoData: {latitude, longitude}}
+function photoSample(p) {
+  const g = (p.geoData?.latitude || p.geoData?.longitude) ? p.geoData : p.geoDataExif;
+  const ts = +p.photoTakenTime?.timestamp;
+  if (!g || (!g.latitude && !g.longitude) || !ts) return null;
+  // shortcut: sidecars carry UTC only, so approximate the local date from longitude (15° per hour)
+  const d = new Date((ts + g.longitude / 15 * 3600) * 1000).toISOString().slice(0, 10);
+  return { lat: g.latitude, lng: g.longitude, from: d, to: d };
+}
+
+function* segmentSamples(s) {
+  const from = day(s.startTime), to = day(s.endTime);
+  const push = (ll) => ll && { lat: ll[0], lng: ll[1], from, to };
+  const v = s.visit?.topCandidate?.placeLocation;
+  if (v) { const p = push(parseLatLng(v)); if (p) yield p; }
+  if (s.activity) {
+    for (const k of ['start', 'end']) { const p = push(parseLatLng(s.activity[k])); if (p) yield { ...p, to: p.from }; }
+  }
+  for (const pt of s.timelinePath || []) {
+    const ll = parseLatLng(pt.point);
+    const d = day(pt.time) || from;
+    if (ll) yield { lat: ll[0], lng: ll[1], from: d, to: d };
+  }
+}
+
+// data: Android export object, iOS bare array, legacy Takeout object, or an array of Photos sidecars
 function* samples(data) {
-  const segs = Array.isArray(data) ? data : data.semanticSegments;
-  if (segs) {
-    for (const s of segs) {
-      const from = day(s.startTime), to = day(s.endTime);
-      const push = (ll) => ll && { lat: ll[0], lng: ll[1], from, to };
-      const v = s.visit?.topCandidate?.placeLocation;
-      if (v) { const p = push(parseLatLng(v)); if (p) yield p; }
-      if (s.activity) {
-        for (const k of ['start', 'end']) { const p = push(parseLatLng(s.activity[k])); if (p) yield { ...p, to: p.from }; }
-      }
-      for (const pt of s.timelinePath || []) {
-        const ll = parseLatLng(pt.point);
-        const d = day(pt.time) || from;
-        if (ll) yield { lat: ll[0], lng: ll[1], from: d, to: d };
-      }
+  const items = Array.isArray(data) ? data : data.semanticSegments;
+  if (items) {
+    for (const s of items) {
+      if (!s || typeof s !== 'object') continue;
+      if (s.photoTakenTime) { const p = photoSample(s); if (p) yield p; }
+      else yield* segmentSamples(s);
     }
     return;
   }
@@ -124,4 +141,4 @@ function compare(a, b) {
   return { shared, days, cities: Object.keys(shared).length };
 }
 
-if (typeof module !== 'undefined') module.exports = { parseLatLng, e7, day, daysBetween, samples, makeGeocoder, makeFootprint, isFootprint, compare };
+if (typeof module !== 'undefined') module.exports = { parseLatLng, e7, day, daysBetween, samples, photoSample, makeGeocoder, makeFootprint, isFootprint, compare };
