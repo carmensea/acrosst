@@ -29,8 +29,10 @@ const photos = [
 ];
 const p = makeFootprint(photos, cities, 'p');
 assert.deepStrictEqual(p.cities, { 'Lisbon, PT': ['2024-05-01'] });
+assert.strictEqual(p.source, 'photos');
 
 const a = makeFootprint(android, cities, 'a');
+assert.strictEqual(a.source, 'timeline');
 assert.deepStrictEqual(a.cities['Prague, CZ'], ['2024-04-03', '2024-04-04']);
 assert.deepStrictEqual(a.cities['Lisbon, PT'], ['2024-05-01']);
 const b = makeFootprint(ios, cities, 'b');

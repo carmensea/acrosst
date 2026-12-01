@@ -11,6 +11,8 @@ Compares Google Maps Timeline exports, entirely in your browser. No server, no u
 3. Download the footprint (a few KB) and send it to a friend however you like.
 4. Drop both footprints on the page. You get the days you were in the same city, per city.
 
+A footprint also carries a `source` tag (`timeline` or `photos`). Photo-based footprints only cover days with a geotagged photo, so the page marks those comparisons as a floor.
+
 Your raw export never leaves your device. Your friend only sees your city-by-day footprint, never coordinates.
 
 ## Supported exports

@@ -123,12 +123,14 @@
     if (i >= 0) footprints[i] = fp; else footprints.push(fp);
     while (footprints.length > 2) footprints.shift();
     $('comparison').classList.remove('hidden');
-    $('slots').innerHTML = footprints.map(f => `<span class="slot">${esc(f.name)}</span>`).join('') +
+    $('slots').innerHTML = footprints.map(f => `<span class="slot">${esc(f.name)} <span class="muted">· ${esc(f.source || 'timeline')}</span></span>`).join('') +
       (footprints.length < 2 ? '<span class="muted">Drop a second footprint to compare.</span>' : '');
     if (footprints.length < 2) return;
     const [a, b] = footprints;
     const r = compare(a, b);
-    $('result').innerHTML = `<b>${esc(a.name)}</b> and <b>${esc(b.name)}</b> were in the same city on <b>${r.days}</b> day${r.days === 1 ? '' : 's'}, across <b>${r.cities}</b> cit${r.cities === 1 ? 'y' : 'ies'}.`;
+    const sparse = footprints.filter(f => f.source === 'photos').map(f => esc(f.name));
+    $('result').innerHTML = `<b>${esc(a.name)}</b> and <b>${esc(b.name)}</b> were in the same city on <b>${r.days}</b> day${r.days === 1 ? '' : 's'}, across <b>${r.cities}</b> cit${r.cities === 1 ? 'y' : 'ies'}.` +
+      (sparse.length ? `<br><small class="muted">${sparse.join(' and ')} used photo locations, which only cover days with a geotagged photo. Treat these counts as a floor.</small>` : '');
     $('table').querySelector('tbody').innerHTML = Object.entries(r.shared)
       .sort((x, y) => y[1].length - x[1].length)
       .map(([c, d]) => `<tr><td>${esc(c)}</td><td>${d.length}</td><td class="muted">${d.join(', ')}</td></tr>`).join('');

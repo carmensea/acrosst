@@ -124,7 +124,8 @@ function makeFootprint(data, cities, name) {
   }
   const out = {};
   for (const [c, set] of Object.entries(cityDays).sort()) out[c] = [...set].sort();
-  return { acrosst: 1, name, cities: out };
+  const source = Array.isArray(data) && data.some(d => d?.photoTakenTime) ? 'photos' : 'timeline';
+  return { acrosst: 1, name, source, cities: out };
 }
 
 function isFootprint(data) { return data && data.acrosst === 1 && typeof data.cities === 'object'; }
